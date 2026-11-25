@@ -13,25 +13,27 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 
+// Empresa da carteira, atendida por um consultor
 @Entity
+@Table(name = "clientes")
 public class Cliente {
-
-	private static final BigDecimal FATURAMENTO_NIVEL_A = new BigDecimal("150000");
-	private static final BigDecimal FATURAMENTO_NIVEL_B = new BigDecimal("70000");
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer idCliente;
+
+	// código do cliente na planilha: identifica o cliente entre uploads
+	@Column(unique = true)
+	private String codigoInterno;
 
 	@Column(nullable = false)
 	private String nome;
 
 	private String segmento;
 
-	// calculado a partir do faturamento, ver classificar()
+	// A, B ou C: calculado pelo serviço Python a partir dos dados da planilha
 	@Column(length = 1)
 	private Character nivel;
 
@@ -52,16 +54,6 @@ public class Cliente {
 	@OneToMany(mappedBy = "cliente")
 	private List<Insight> insights = new ArrayList<>();
 
-	// nível definido pelo faturamento anual (A >= 150 mil, B >= 70 mil, C abaixo)
-	@PrePersist
-	@PreUpdate
-	void classificar() {
-		nivel = faturamento == null ? null
-				: faturamento.compareTo(FATURAMENTO_NIVEL_A) >= 0 ? 'A'
-				: faturamento.compareTo(FATURAMENTO_NIVEL_B) >= 0 ? 'B'
-				: 'C';
-	}
-
 	// "risco" | "oportunidade" | "ativo": risco tem prioridade sobre oportunidade
 	public String status() {
 		if (temInsight("risco")) return "risco";
@@ -73,6 +65,7 @@ public class Cliente {
 		return insights.stream().anyMatch(insight -> tipo.equalsIgnoreCase(insight.getTipo()));
 	}
 
+	// getters e setters
 	public List<Contrato> getContratos() {
 		return contratos;
 	}
@@ -83,6 +76,14 @@ public class Cliente {
 
 	public Integer getIdCliente() {
 		return idCliente;
+	}
+
+	public String getCodigoInterno() {
+		return codigoInterno;
+	}
+
+	public void setCodigoInterno(String codigoInterno) {
+		this.codigoInterno = codigoInterno;
 	}
 
 	public String getNome() {
@@ -103,6 +104,10 @@ public class Cliente {
 
 	public Character getNivel() {
 		return nivel;
+	}
+
+	public void setNivel(Character nivel) {
+		this.nivel = nivel;
 	}
 
 	public BigDecimal getFaturamento() {

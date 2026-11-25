@@ -13,15 +13,18 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
+// Contratação de um serviço por um cliente
 @Entity
+@Table(name = "contratos")
 public class Contrato {
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer idContrato;
 
-	@Column(nullable = false)
+	// null = a planilha não informou a data de contratação
 	private LocalDate dataInicio;
 
 	// null = contrato sem data de término
@@ -45,13 +48,15 @@ public class Contrato {
 	@OneToMany(mappedBy = "contrato")
 	private List<Insight> insights = new ArrayList<>();
 
+	// ativo = status ATIVO e hoje dentro do período do contrato (sem data de início conta como já iniciado)
 	public boolean estaAtivo() {
 		LocalDate hoje = LocalDate.now();
 		return "ATIVO".equalsIgnoreCase(status)
-				&& !hoje.isBefore(dataInicio)
+				&& (dataInicio == null || !hoje.isBefore(dataInicio))
 				&& (dataFim == null || !hoje.isAfter(dataFim));
 	}
 
+	// getters e setters
 	public List<Insight> getInsights() {
 		return insights;
 	}

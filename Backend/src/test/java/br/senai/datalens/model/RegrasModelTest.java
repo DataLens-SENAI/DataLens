@@ -8,27 +8,10 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
+// Regras de negócio que ficam nas próprias entidades
 class RegrasModelTest {
 
-	@Test
-	void nivelSegueFaturamento() {
-		Cliente cliente = new Cliente();
-		cliente.classificar();
-		assertNull(cliente.getNivel());
-
-		cliente.setFaturamento(new BigDecimal("150000"));
-		cliente.classificar();
-		assertEquals('A', cliente.getNivel());
-
-		cliente.setFaturamento(new BigDecimal("70000"));
-		cliente.classificar();
-		assertEquals('B', cliente.getNivel());
-
-		cliente.setFaturamento(new BigDecimal("69999.99"));
-		cliente.classificar();
-		assertEquals('C', cliente.getNivel());
-	}
-
+	// status do cliente: risco vence oportunidade; sem insight = ativo
 	@Test
 	void statusPriorizaRisco() {
 		Cliente cliente = new Cliente();
@@ -41,6 +24,7 @@ class RegrasModelTest {
 		assertEquals("risco", cliente.status());
 	}
 
+	// meta e ticket médio consideram só contratos ativos
 	@Test
 	void situacaoMetaUsaContratosAtivos() {
 		Consultor consultor = new Consultor();
@@ -61,16 +45,35 @@ class RegrasModelTest {
 		assertEquals("atencao", consultor.situacaoMeta());
 	}
 
+	// sem meta ou sem valor de contrato não há como avaliar: não inventa zero nem situação
+	@Test
+	void semDadosNaoInventaIndicador() {
+		Consultor consultor = new Consultor();
+		Cliente cliente = new Cliente();
+		consultor.getCarteira().add(cliente);
+		cliente.getContratos().add(contrato(null, "ATIVO"));
+		consultor.setMeta(new BigDecimal("1000"));
+
+		assertNull(consultor.ticketMedio());
+		assertEquals("sem-dados", consultor.situacaoMeta());
+
+		consultor.setMeta(null);
+		cliente.getContratos().add(contrato("500", "ATIVO"));
+		assertEquals("sem-dados", consultor.situacaoMeta());
+	}
+
+	// cria um insight só com o tipo
 	private static Insight insight(String tipo) {
 		Insight insight = new Insight();
 		insight.setTipo(tipo);
 		return insight;
 	}
 
+	// cria um contrato iniciado ontem, sem data de fim
 	private static Contrato contrato(String valor, String status) {
 		Contrato contrato = new Contrato();
 		contrato.setDataInicio(LocalDate.now().minusDays(1));
-		contrato.setValor(new BigDecimal(valor));
+		contrato.setValor(valor == null ? null : new BigDecimal(valor));
 		contrato.setStatus(status);
 		return contrato;
 	}
