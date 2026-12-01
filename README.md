@@ -164,5 +164,3 @@ A autenticação e a importação de planilhas são simuladas nesta versão, já
 - Henrique de Paula Valim Melo
 - Bruno Henrique da Silva Pereira
 - Maicon Oliveira De Santana
-- Gabrielle Júlia Andrade da Silva
-
